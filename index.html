@@ -433,55 +433,91 @@
 
     <div id="toast-container" aria-live="polite" class="fixed bottom-5 right-5 left-5 sm:left-auto z-[60] flex flex-col items-end gap-2 pointer-events-none"></div>
 
-    <div class="p-4 sm:p-8 space-y-6 flex-1 w-full max-w-[1480px] mx-auto">
+    <div class="p-4 sm:p-6 lg:px-8 space-y-6 flex-1 w-full max-w-[1680px]">
 
       <!-- SECTION 1: 10인 스마트 밸런서 (BALANCER) -->
             <!-- SECTION 0: 내전 일정 & 참가 투표 (SCHEDULE - 접속 시 기본 화면) -->
       <section id="tab-content-schedule" class="space-y-6">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           
-          <!-- 좌측: 인터랙티브 캘린더 -->
-          <div class="lg:col-span-5 bg-white dark:bg-card border border-slate-200 dark:border-line rounded-2xl p-5 shadow-lg space-y-4">
-            <div class="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-line">
-              <div class="flex items-center gap-2">
-                <i class="fa-solid fa-calendar-days text-amber-500 text-base"></i>
-                <h3 id="cal-month-year" class="font-black text-sm text-slate-800 dark:text-gray-100">2026년 10월</h3>
+          <!-- 좌측 컬럼: 캘린더 + 미투표(미응답) 인원 + 투표 변동 로그 -->
+          <div class="order-2 lg:order-1 lg:col-span-5 space-y-5">
+            <!-- 인터랙티브 캘린더 -->
+            <div class="bg-white dark:bg-card border border-slate-200 dark:border-line rounded-2xl p-5 shadow-lg space-y-4">
+              <div class="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-line">
+                <div class="flex items-center gap-2">
+                  <i class="fa-solid fa-calendar-days text-amber-500 text-base"></i>
+                  <h3 id="cal-month-year" class="font-black text-sm text-slate-800 dark:text-gray-100">2026년 10월</h3>
+                </div>
+                <div class="flex items-center gap-1">
+                  <button onclick="changeCalMonth(-1)" aria-label="이전 달" class="p-1.5 rounded-lg bg-slate-100 dark:bg-muted hover:bg-slate-200 text-slate-600 dark:text-gray-300 transition text-xs">
+                    <i class="fa-solid fa-chevron-left"></i>
+                  </button>
+                  <button onclick="goToCalToday()" class="px-2.5 py-1 rounded-lg bg-amber-500/10 text-amber-500 hover:bg-amber-500/20 font-bold text-xs transition">
+                    오늘
+                  </button>
+                  <button onclick="changeCalMonth(1)" aria-label="다음 달" class="p-1.5 rounded-lg bg-slate-100 dark:bg-muted hover:bg-slate-200 text-slate-600 dark:text-gray-300 transition text-xs">
+                    <i class="fa-solid fa-chevron-right"></i>
+                  </button>
+                </div>
               </div>
-              <div class="flex items-center gap-1">
-                <button onclick="changeCalMonth(-1)" aria-label="이전 달" class="p-1.5 rounded-lg bg-slate-100 dark:bg-muted hover:bg-slate-200 text-slate-600 dark:text-gray-300 transition text-xs">
-                  <i class="fa-solid fa-chevron-left"></i>
-                </button>
-                <button onclick="goToCalToday()" class="px-2.5 py-1 rounded-lg bg-amber-500/10 text-amber-500 hover:bg-amber-500/20 font-bold text-xs transition">
-                  오늘
-                </button>
-                <button onclick="changeCalMonth(1)" aria-label="다음 달" class="p-1.5 rounded-lg bg-slate-100 dark:bg-muted hover:bg-slate-200 text-slate-600 dark:text-gray-300 transition text-xs">
-                  <i class="fa-solid fa-chevron-right"></i>
-                </button>
+
+              <!-- 요일 헤더 -->
+              <div class="grid grid-cols-7 text-center text-[11px] font-bold text-slate-400 select-none">
+                <span class="text-rose-500">일</span>
+                <span>월</span>
+                <span>화</span>
+                <span>수</span>
+                <span>목</span>
+                <span>금</span>
+                <span class="text-sky-500">토</span>
+              </div>
+
+              <!-- 날짜 그리드 -->
+              <div id="cal-days-grid" class="grid grid-cols-7 gap-1.5 text-center text-xs"></div>
+
+              <div class="pt-3 border-t border-slate-200 dark:border-line flex items-center justify-between flex-wrap gap-2 text-[11px] text-slate-400">
+                <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-500 inline-block"></span> 내전 예정</span>
+                <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span> 경기 완료</span>
+                <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-blue-600 inline-block"></span> 선택한 날짜</span>
               </div>
             </div>
 
-            <!-- 요일 헤더 -->
-            <div class="grid grid-cols-7 text-center text-[11px] font-bold text-slate-400 select-none">
-              <span class="text-rose-500">일</span>
-              <span>월</span>
-              <span>화</span>
-              <span>수</span>
-              <span>목</span>
-              <span>금</span>
-              <span class="text-sky-500">토</span>
+            <!-- 미투표(미응답) 인원 명단 -->
+            <div id="sched-nonvoter-card" class="bg-white dark:bg-card border border-slate-200 dark:border-line rounded-2xl p-5 shadow-lg space-y-3">
+              <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-200 dark:border-line">
+                <div class="flex items-center gap-2 min-w-0">
+                  <i class="fa-solid fa-user-clock text-slate-400 text-sm"></i>
+                  <h4 class="text-xs font-black text-slate-800 dark:text-gray-100 truncate">미투표(미응답) 인원</h4>
+                  <span id="sched-nonvoter-count" class="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-muted text-slate-600 dark:text-gray-300 text-[11px] font-extrabold shrink-0">0명</span>
+                </div>
+                <button type="button" onclick="copyNonVotersToClipboard()" class="h-7 px-2.5 rounded-lg bg-slate-100 dark:bg-muted hover:bg-amber-500/15 hover:text-amber-500 border border-slate-200 dark:border-line-strong text-slate-600 dark:text-gray-300 font-bold text-[11px] transition flex items-center gap-1 shrink-0" title="미투표 인원 이름 목록 복사">
+                  <i class="fa-regular fa-copy"></i><span>명단 복사</span>
+                </button>
+              </div>
+              <p class="text-[11px] text-slate-400">전체 멤버 중 아직 참가/보류/불참 투표를 하지 않은 인원입니다. 클릭 시 대리 투표 대상으로 선택됩니다.</p>
+              <div id="sched-nonvoter-list" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-[290px] overflow-y-auto pr-0.5">
+                <div class="col-span-full py-5 text-center text-xs text-slate-400">미투표 인원을 불러오는 중...</div>
+              </div>
             </div>
 
-            <!-- 날짜 그리드 -->
-            <div id="cal-days-grid" class="grid grid-cols-7 gap-1.5 text-center text-xs"></div>
-
-            <div class="pt-3 border-t border-slate-200 dark:border-line flex items-center justify-between text-[11px] text-slate-400">
-              <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-500 inline-block"></span> 내전 예정</span>
-              <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-blue-600 inline-block"></span> 선택한 날짜</span>
+            <!-- 실시간 참가 투표 변동 로그 (좌측 하단으로 이동하여 좌우 균형 유지) -->
+            <div class="bg-white dark:bg-card border border-slate-200 dark:border-line rounded-2xl p-5 shadow-lg space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <h4 class="text-xs font-black text-slate-800 dark:text-gray-200 flex items-center gap-1.5">
+                  <i class="fa-solid fa-clock-rotate-left text-amber-500"></i>
+                  <span>실시간 참가 투표 변동 로그</span>
+                </h4>
+                <span class="text-[11px] text-slate-400 shrink-0">타임스탬프 추적</span>
+              </div>
+              <div id="sched-vote-logs" class="max-h-44 overflow-y-auto space-y-1.5 p-2 rounded-xl bg-slate-50 dark:bg-muted border border-slate-200 dark:border-line text-[11px]">
+                <div class="text-center text-slate-400 py-3 text-xs">최근 투표 변동 내역이 없습니다.</div>
+              </div>
             </div>
           </div>
 
-          <!-- 우측: 선택한 날짜의 내전 매치 보드 & 원클릭 참가/불참 투표 -->
-          <div class="lg:col-span-7 bg-white dark:bg-card border border-slate-200 dark:border-line rounded-2xl p-6 shadow-xl space-y-5">
+          <!-- 우측 컬럼: 선택한 날짜의 내전 매치 보드 & 원클릭 참가/불참 투표 -->
+          <div class="order-1 lg:order-2 lg:col-span-7 bg-white dark:bg-card border border-slate-200 dark:border-line rounded-2xl p-6 shadow-xl space-y-5">
             <div class="space-y-4 pb-5 border-b border-slate-200 dark:border-line">
             <div class="flex flex-wrap items-start justify-between gap-3">
               <div class="min-w-0">
@@ -577,6 +613,12 @@
               </div>
               <div class="w-full bg-slate-100 dark:bg-muted h-3.5 rounded-full overflow-hidden p-0.5 border border-slate-200 dark:border-line">
                 <div id="sched-progress-bar" class="h-full bg-primary rounded-full transition-all duration-500" style="width: 0%;"></div>
+              </div>
+              <div id="sched-status-breakdown" class="flex items-center gap-1.5 flex-wrap pt-1 text-[11px] font-bold">
+                <span class="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">참가 0명</span>
+                <span class="px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400">보류 0명</span>
+                <span class="px-2 py-0.5 rounded-md bg-rose-500/10 text-rose-600 dark:text-rose-400">불참 0명</span>
+                <span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-muted text-slate-600 dark:text-gray-300">미투표 0명</span>
               </div>
             </div>
 
@@ -685,19 +727,7 @@
               </div>
             </div>
 
-            <!-- 🌟 참가 투표 및 변경 실시간 타임스탬프 로그 (시작 30분 전/지각/상태 변경 추적) -->
-            <div class="pt-4 border-t border-slate-200 dark:border-line space-y-2">
-              <div class="flex items-center justify-between">
-                <h4 class="text-xs font-black text-slate-800 dark:text-gray-200 flex items-center gap-1.5">
-                  <i class="fa-solid fa-clock-rotate-left text-amber-500"></i>
-                  <span>실시간 참가 투표 변동 로그 (타임스탬프)</span>
-                </h4>
-                <span class="text-[11px] text-slate-400">※ 시작 직전 변경 및 변동 확인용</span>
-              </div>
-              <div id="sched-vote-logs" class="max-h-36 overflow-y-auto space-y-1.5 p-2 rounded-xl bg-slate-50 dark:bg-muted border border-slate-200 dark:border-line text-[11px]">
-                <div class="text-center text-slate-400 py-3 text-xs">최근 투표 변동 내역이 없습니다.</div>
-              </div>
-            </div>
+
 
           </div>
         </div>
@@ -5259,8 +5289,28 @@ function resetMatchHistory() {
 
       const roster = schedData.participants || [];
       const confirmed = roster.filter(p => p.status === 'JOIN');
-      const onHoldOrAbsent = roster.filter(p => p.status === 'HOLD' || p.status === 'ABSENT');
+      const onHold = roster.filter(p => p.status === 'HOLD');
+      const absentList = roster.filter(p => p.status === 'ABSENT');
+      const onHoldOrAbsent = [...onHold, ...absentList];
+      const votedIds = new Set(roster.map(p => p.id).filter(Boolean));
+      const nonVoters = (summoners || []).filter(s =>
+        !votedIds.has(s.id) && !roster.some(p => isSameSummonerName(p.name, s.name))
+      ).sort((a, b) => {
+        const labelA = (a.description || a.name || '').trim();
+        const labelB = (b.description || b.name || '').trim();
+        return labelA.localeCompare(labelB, 'ko');
+      });
       const count = confirmed.length;
+
+      const breakdownEl = document.getElementById('sched-status-breakdown');
+      if (breakdownEl) {
+        breakdownEl.innerHTML = `
+          <span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">참가 ${confirmed.length}명</span>
+          <span class="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-600 dark:text-amber-400">보류 ${onHold.length}명</span>
+          <span class="px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-600 dark:text-rose-400">불참 ${absentList.length}명</span>
+          <span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-muted text-slate-600 dark:text-gray-300 border border-slate-200 dark:border-line">미투표 ${nonVoters.length}명</span>
+        `;
+      }
 
       const rosterCountEl = document.getElementById('sched-roster-count');
       if (rosterCountEl) rosterCountEl.textContent = count;
@@ -5352,21 +5402,21 @@ function resetMatchHistory() {
               const isAbsent = (p.status === 'ABSENT');
               const chip = document.createElement('div');
               chip.className = `p-2.5 rounded-xl border flex items-center justify-between text-xs gap-2 min-w-0 transition ${
-                isAbsent ? 'bg-rose-500/10 border-rose-500/30 text-rose-300' : 'bg-slate-100 dark:bg-muted border-slate-300 dark:border-line-strong text-slate-600 dark:text-gray-300'
+                isAbsent ? 'bg-rose-500/10 border-rose-500/30 text-rose-700 dark:text-rose-300' : 'bg-slate-100 dark:bg-muted border-slate-300 dark:border-line-strong text-slate-700 dark:text-gray-300'
               }`;
               chip.innerHTML = `
                 <div class="flex items-center gap-2 min-w-0 flex-1">
-                  <span class="w-5 h-5 rounded-md ${isAbsent ? 'bg-rose-600 text-white' : 'bg-amber-500/30 text-amber-500'} font-bold text-[11px] flex items-center justify-center shrink-0">
+                  <span class="w-6 h-5 rounded-md ${isAbsent ? 'bg-rose-600 text-white' : 'bg-amber-500/25 text-amber-600 dark:text-amber-400'} font-bold text-[10px] flex items-center justify-center shrink-0">
                     ${isAbsent ? '불참' : '보류'}
                   </span>
                   <div class="min-w-0 flex-1">
                     <div class="flex items-center gap-1.5 flex-wrap">
                       ${fullSummoner?.profileIconId ? `<img src="${getProfileIconUrl(fullSummoner.profileIconId)}" alt="" class="w-4 h-4 rounded-full object-cover shrink-0 border border-slate-300 dark:border-line-strong" onerror="this.remove()">` : ''}
-                      <span class="font-bold truncate">${p.name}</span>
-                      ${fullSummoner?.description ? `<span class="text-[11px] text-slate-400 font-bold shrink-0">(${fullSummoner.description})</span>` : ''}
+                      <span class="font-bold truncate">${escHtml(p.name)}</span>
+                      ${fullSummoner?.description ? `<span class="text-[11px] text-slate-500 dark:text-slate-400 font-bold shrink-0">(${escHtml(fullSummoner.description)})</span>` : ''}
                       ${renderLiveBadgeHtml(fullSummoner?.puuid)}
                     </div>
-                    <span class="text-[11px] ${isAbsent ? 'text-rose-400' : 'text-amber-400'} block mt-0.5 font-bold">사유: "${p.reason || '사유 미작성'}"</span>
+                    <span class="text-[11px] ${isAbsent ? 'text-rose-600 dark:text-rose-400' : 'text-amber-600 dark:text-amber-400'} block mt-0.5 font-bold">사유: "${escHtml(p.reason || '사유 미작성')}"</span>
                   </div>
                 </div>
                 <button aria-label="닫기" onclick="removeRsvp('${p.id || p.name}')" class="text-slate-400 hover:text-rose-500 p-1 shrink-0" title="취소">
@@ -5379,7 +5429,91 @@ function resetMatchHistory() {
         }
       }
 
+      renderNonVotersList(nonVoters);
       if (typeof renderVoteLogs === 'function') renderVoteLogs();
+    }
+
+    function renderNonVotersList(nonVoters) {
+      const countEl = document.getElementById('sched-nonvoter-count');
+      const listEl = document.getElementById('sched-nonvoter-list');
+      if (countEl) countEl.textContent = `${nonVoters.length}명`;
+      if (!listEl) return;
+
+      if (!summoners || summoners.length === 0) {
+        listEl.innerHTML = `<div class="col-span-full py-5 text-center text-xs text-slate-400 bg-slate-50 dark:bg-muted rounded-xl border border-dashed border-slate-200 dark:border-line">등록된 전체 멤버가 없습니다.</div>`;
+        return;
+      }
+      if (nonVoters.length === 0) {
+        listEl.innerHTML = `<div class="col-span-full py-5 text-center text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 rounded-xl border border-emerald-500/30">모든 등록 멤버(${summoners.length}명)가 투표를 완료했습니다.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = nonVoters.map(s => {
+        const shortName = String(s.name || '').split('#')[0];
+        const tierLabel = s.tier || 'UNRANKED';
+        return `
+          <button type="button" onclick="selectNonVoterForProxyVote('${escHtml(s.id)}')" class="text-left p-2 rounded-xl border border-slate-200 dark:border-line bg-slate-50/80 dark:bg-muted/70 hover:border-amber-400 hover:bg-amber-500/5 transition flex items-center justify-between gap-2 min-w-0">
+            <div class="flex items-center gap-2 min-w-0 flex-1">
+              ${s.profileIconId ? `<img src="${getProfileIconUrl(s.profileIconId)}" alt="" class="w-5 h-5 rounded-full object-cover shrink-0 border border-slate-300 dark:border-line-strong" onerror="this.remove()">` : `<span class="w-5 h-5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-gray-300 text-[10px] font-bold flex items-center justify-center shrink-0"><i class="fa-solid fa-user"></i></span>`}
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1 min-w-0">
+                  <span class="text-xs font-bold text-slate-700 dark:text-gray-200 truncate">${escHtml(shortName)}</span>
+                  ${s.description ? `<span class="text-[11px] font-bold text-amber-600 dark:text-amber-400 shrink-0">(${escHtml(s.description)})</span>` : ''}
+                </div>
+                <div class="flex items-center gap-1.5 text-[10px] text-slate-400">
+                  <span>${escHtml(tierLabel)}</span>
+                  ${renderLiveBadgeHtml(s.puuid)}
+                </div>
+              </div>
+            </div>
+            <span class="px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800 text-[10px] font-bold text-slate-500 dark:text-slate-400 shrink-0">미투표</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectNonVoterForProxyVote(playerId) {
+      const p = summoners.find(s => s.id === playerId);
+      if (!p) return;
+      const details = document.getElementById('rsvp-extra-details');
+      const select = document.getElementById('sched-player-select');
+      if (details) details.open = true;
+      if (select) select.value = p.id;
+      const label = p.description ? `${p.description} (${p.name.split('#')[0]})` : p.name;
+      showToast(`[${label}] 대리 투표 대상으로 선택되었습니다. 위 참가/보류/불참 버튼을 눌러 반영하세요.`, 'info');
+      document.getElementById('btn-quick-join')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function copyNonVotersToClipboard() {
+      const schedData = scrimSchedules[selectedSchedDateKey] || { participants: [] };
+      const roster = schedData.participants || [];
+      const votedIds = new Set(roster.map(p => p.id).filter(Boolean));
+      const nonVoters = (summoners || []).filter(s =>
+        !votedIds.has(s.id) && !roster.some(p => isSameSummonerName(p.name, s.name))
+      );
+      if (nonVoters.length === 0) {
+        showToast('미투표 인원이 없습니다.', 'info');
+        return;
+      }
+      const names = nonVoters.map(s => s.description ? `${s.description}(${s.name.split('#')[0]})` : s.name.split('#')[0]);
+      const text = `[${selectedSchedDateKey} 미투표 인원 (${nonVoters.length}명)]
+${names.join(', ')}`;
+      const fallbackCopy = () => {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(`미투표 인원 ${nonVoters.length}명 명단이 복사되었습니다.`, 'success');
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text)
+          .then(() => showToast(`미투표 인원 ${nonVoters.length}명 명단이 복사되었습니다.`, 'success'))
+          .catch(fallbackCopy);
+      } else {
+        fallbackCopy();
+      }
     }
 
     function updateScheduleTime(newTime) {
