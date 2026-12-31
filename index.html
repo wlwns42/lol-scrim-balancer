@@ -4661,6 +4661,7 @@ function resetMatchHistory() {
             matchHistory.unshift({
               id: 'm-' + Date.now(),
               date: dateStr,
+              dateKey: selectedSchedDateKey || getFormattedDateKey(new Date()),
               matchId: matchData.matchId,
               winner: matchData.winner,
               mvp: matchData.mvp,
@@ -5126,6 +5127,56 @@ function resetMatchHistory() {
       }
     }
 
+    // 매치 히스토리의 다양한 날짜 포맷(YYYY-MM-DD, YYYY.MM.DD, MM.DD, M월 D일 등)을 YYYY-MM-DD로 정확히 정규화
+    function extractMatchDateKey(match) {
+      if (!match || typeof match !== 'object') return null;
+
+      const pad2 = (n) => String(n).padStart(2, '0');
+      const makeKey = (y, m, d) => {
+        if (!Number.isInteger(y) || !Number.isInteger(m) || !Number.isInteger(d)) return null;
+        if (m < 1 || m > 12 || d < 1 || d > 31) return null;
+        return `${y}-${pad2(m)}-${pad2(d)}`;
+      };
+
+      // 1. dateKey 필드가 명시된 경우 최우선 사용
+      if (match.dateKey) {
+        const dk = String(match.dateKey).trim();
+        const mKey = dk.match(/^(\d{4})[-./](\d{1,2})[-./](\d{1,2})/);
+        if (mKey) return makeKey(parseInt(mKey[1], 10), parseInt(mKey[2], 10), parseInt(mKey[3], 10));
+      }
+
+      // 2. date 문자열 파싱 (연·월·일 -> 월·일 순으로 정확히 경계 매칭)
+      const rawDate = String(match.date || '').trim();
+      if (rawDate) {
+        // YYYY-MM-DD / YYYY.MM.DD / YYYY/MM/DD / YYYY년 M월 D일
+        const ymd = rawDate.match(/(?:^|\D)(\d{4})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})(?:\D|$)/);
+        if (ymd) return makeKey(parseInt(ymd[1], 10), parseInt(ymd[2], 10), parseInt(ymd[3], 10));
+
+        // 연도 없는 포맷(MM.DD, M/D, M월 D일)일 경우 ID/타임스탬프에서 연도 추정
+        const md = rawDate.match(/(?:^|\D)(\d{1,2})\s*[-./월]\s*(\d{1,2})(?:\s*일)?(?:\D|$)/);
+        if (md) {
+          let inferredYear = new Date().getFullYear();
+          const epochFromId = String(match.id || '').match(/ (1\d{12}) /);
+          if (epochFromId) {
+            const dObj = new Date(parseInt(epochFromId[1], 10));
+            if (!isNaN(dObj.getTime())) inferredYear = dObj.getFullYear();
+          } else if (match.timestamp || match.createdAt) {
+            const dObj = new Date(match.timestamp || match.createdAt);
+            if (!isNaN(dObj.getTime())) inferredYear = dObj.getFullYear();
+          }
+          return makeKey(inferredYear, parseInt(md[1], 10), parseInt(md[2], 10));
+        }
+      }
+
+      // 3. 타임스탬프 필드 fallback
+      if (match.timestamp || match.createdAt) {
+        const dObj = new Date(match.timestamp || match.createdAt);
+        if (!isNaN(dObj.getTime())) return getFormattedDateKey(dObj);
+      }
+
+      return null;
+    }
+
     function renderCalendar() {
       const year = currentCalDate.getFullYear();
       const month = currentCalDate.getMonth();
@@ -5142,6 +5193,14 @@ function resetMatchHistory() {
       if (!grid) return;
       grid.innerHTML = '';
 
+      // 날짜별 실제 완료된 경기 수 사전 집계
+      const completedByDate = new Map();
+      (matchHistory || []).forEach(m => {
+        const mk = extractMatchDateKey(m);
+        if (mk) completedByDate.set(mk, (completedByDate.get(mk) || 0) + 1);
+      });
+      const todayKey = getFormattedDateKey(new Date());
+
       for (let i = firstDay - 1; i >= 0; i--) {
         const dNum = prevLastDate - i;
         const cell = document.createElement('div');
@@ -5154,17 +5213,25 @@ function resetMatchHistory() {
         const cellDate = new Date(year, month, d);
         const dateKey = getFormattedDateKey(cellDate);
         const isSelected = (dateKey === selectedSchedDateKey);
+        const isPastDate = dateKey < todayKey;
         
-        // 내전 예정 (주황색 점)
-        const hasScheduled = scrimSchedules[dateKey] && scrimSchedules[dateKey].participants && scrimSchedules[dateKey].participants.length > 0;
-        
-        // 내전 완료 (초록색 점)
-        const completedMatches = matchHistory.filter(m => (m.dateKey === dateKey) || (m.date && m.date.includes(`${month + 1}.${d}`)) || (m.date && m.date.includes(`${month + 1}월 ${d}일`)));
-        const hasCompleted = completedMatches.length > 0;
+        // 경기 완료 (초록색 점): 매치 히스토리에 해당 날짜 경기 기록이 1건 이상 존재할 때
+        const completedCount = completedByDate.get(dateKey) || 0;
+        const hasCompleted = completedCount > 0;
+
+        // 내전 예정 (주황색 점): 불참/보류를 제외하고 참가(JOIN) 확정 인원이 1명 이상일 때
+        // 단, 이미 경기 완료 기록이 있는 과거 날짜에는 주황색 점을 숨겨 중복 표시 방지
+        const participants = scrimSchedules[dateKey]?.participants || [];
+        const joinCount = participants.filter(p => p && p.status === 'JOIN').length;
+        const hasScheduled = joinCount > 0 && !(hasCompleted && isPastDate);
 
         const cell = document.createElement('button');
         cell.type = 'button';
         cell.onclick = () => selectScheduleDate(dateKey);
+        const tooltipParts = [dateKey];
+        if (hasCompleted) tooltipParts.push(`경기 완료 ${completedCount}건`);
+        if (joinCount > 0) tooltipParts.push(`참가 확정 ${joinCount}명`);
+        cell.title = tooltipParts.join(' · ');
 
         let cellClasses = 'py-2 rounded-xl flex flex-col items-center justify-center relative transition select-none ';
         if (isSelected) {
@@ -5198,11 +5265,7 @@ function resetMatchHistory() {
       if (!container) return;
       container.innerHTML = '';
 
-      const parts = dateKey.split('-');
-      const month = parseInt(parts[1], 10);
-      const day = parseInt(parts[2], 10);
-
-      const dayMatches = matchHistory.filter(m => (m.dateKey === dateKey) || (m.date && m.date.includes(`${month}.${day}`)) || (m.date && m.date.includes(`${month}월 ${day}일`)));
+      const dayMatches = (matchHistory || []).filter(m => extractMatchDateKey(m) === dateKey);
 
       if (countBadge) countBadge.textContent = `${dayMatches.length}경기 완료`;
 
