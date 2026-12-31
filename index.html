@@ -979,7 +979,7 @@
             </h2>
             <p class="text-xs text-slate-500 dark:text-gray-400">리플레이(.rofl) 파일을 넣으면 자동으로 10인 KDA/딜량/AI-Score가 누적됩니다.</p>
           </div>
-          <button onclick="resetMatchHistory()" class="btn btn-ghost-danger">
+          <button id="btn-reset-history" onclick="resetMatchHistory()" class="hidden btn btn-ghost-danger">
             <i class="fa-solid fa-trash-can mr-1"></i> 히스토리 전체 삭제
           </button>
         </div>
@@ -4192,7 +4192,7 @@ let summonerSortKey = 'mmr';
           const mdMatch = raw.match(/(\d{1,2})[\.\-\/월]\s*(\d{1,2})/);
           const timeMatch = raw.match(/(\d{1,2}):(\d{1,2})/);
 
-          let year = 2026;
+          let year = new Date().getFullYear();
           let month = 10; // 0-based index
           let day = 1;
           let hour = 0;
@@ -5156,7 +5156,7 @@ function resetMatchHistory() {
         const md = rawDate.match(/(?:^|\D)(\d{1,2})\s*[-./월]\s*(\d{1,2})(?:\s*일)?(?:\D|$)/);
         if (md) {
           let inferredYear = new Date().getFullYear();
-          const epochFromId = String(match.id || '').match(/ (1\d{12}) /);
+          const epochFromId = String(match.id || '').match(/\b(1\d{12})\b/);
           if (epochFromId) {
             const dObj = new Date(parseInt(epochFromId[1], 10));
             if (!isNaN(dObj.getTime())) inferredYear = dObj.getFullYear();
@@ -5439,7 +5439,7 @@ function resetMatchHistory() {
                     ${renderLiveBadgeHtml(fullSummoner?.puuid)}
                   </div>
                   <span class="text-[11px] text-slate-400 block">${fullSummoner?.tier || 'UNRANKED'}</span>
-                  ${p.reason ? `<span class="text-[11px] text-emerald-400 block mt-0.5 font-medium">💬 "${p.reason}"</span>` : ''}
+                  ${p.reason ? `<span class="text-[11px] text-emerald-400 block mt-0.5 font-medium">💬 "${escHtml(p.reason)}"</span>` : ''}
                 </div>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
@@ -5645,7 +5645,7 @@ ${names.join(', ')}`;
               <span class="text-slate-400">→</span>
               ${badge}
               ${l.availTime !== '-' ? `<span class="text-amber-500 text-[11px] font-bold">(${l.availTime})</span>` : ''}
-              ${l.reason ? `<span class="text-slate-400 truncate text-[11px]">"${l.reason}"</span>` : ''}
+              ${l.reason ? `<span class="text-slate-400 truncate text-[11px]">"${escHtml(l.reason)}"</span>` : ''}
             </div>
             <span class="text-[11px] text-slate-500 shrink-0">이전: ${l.oldStatus}</span>
           </div>
@@ -6017,7 +6017,7 @@ ${names.join(', ')}`;
           <td class="py-3 px-2 text-center">${catBadge}</td>
           <td class="py-3 px-4">
             <div class="flex items-center gap-1.5">
-              <span class="font-bold text-slate-800 dark:text-gray-100 hover:text-amber-500 transition line-clamp-1">${p.title}</span>
+              <span class="font-bold text-slate-800 dark:text-gray-100 hover:text-amber-500 transition line-clamp-1">${escHtml(p.title)}</span>
               ${commentCount > 0 ? `<span class="text-[11px] font-black text-rose-500">${commentCount}</span>` : ''}
               <span class="text-[11px] px-1 py-0.2 rounded bg-amber-500 text-gray-950 font-black">N</span>
             </div>
@@ -6027,7 +6027,7 @@ ${names.join(', ')}`;
               <span class="w-4 h-4 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center text-[11px] text-slate-500">
                 <i class="fa-solid fa-user"></i>
               </span>
-              <span>${p.author}</span>
+              <span>${escHtml(p.author)}</span>
             </div>
           </td>
           <td class="py-3 px-3 text-center text-slate-400 font-mono text-[11px]">${p.date}</td>
@@ -6191,7 +6191,7 @@ ${names.join(', ')}`;
               ${p.category}
             </span>
             <h1 class="text-xl sm:text-2xl font-black text-slate-900 dark:text-gray-100 tracking-tight">
-              ${p.title}
+              ${escHtml(p.title)}
             </h1>
           </div>
 
@@ -6200,7 +6200,7 @@ ${names.join(', ')}`;
               <span class="w-5 h-5 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center text-[11px] text-slate-500">
                 <i class="fa-solid fa-user"></i>
               </span>
-              <strong class="text-slate-700 dark:text-gray-200">${p.author}</strong>
+              <strong class="text-slate-700 dark:text-gray-200">${escHtml(p.author)}</strong>
               <span>·</span>
               <span>${p.date}</span>
             </div>
@@ -6242,7 +6242,7 @@ ${names.join(', ')}`;
                       <span>${c.author}</span>
                       <span class="text-slate-400 text-[11px] font-normal font-mono">${c.date || ''}</span>
                     </div>
-                    <p class="text-slate-700 dark:text-gray-200 text-xs sm:text-sm whitespace-pre-wrap leading-normal">${c.text}</p>
+                    <p class="text-slate-700 dark:text-gray-200 text-xs sm:text-sm whitespace-pre-wrap leading-normal">${escHtml(c.text)}</p>
                   </div>
                   <button aria-label="닫기" onclick="requestDeleteComment('${p.id}', ${cIdx})" class="text-slate-400 hover:text-rose-500 p-1 cursor-pointer" title="댓글 삭제">
                     <i class="fa-solid fa-xmark text-xs" aria-hidden="true"></i>
@@ -6450,11 +6450,11 @@ ${names.join(', ')}`;
         window.Kakao.Share.sendDefault({
           objectType: 'feed',
           content: {
-            title: `⚔️ [롤 내전 매치 생성] ${selectedSchedDateKey} (${timeStr})`,
+            title: `⚔️ [롤 내전] ${selectedSchedDateKey} (${timeStr})`,
             description: `지금 링크를 눌러 참가 투표 및 보류/불참 사유를 적어주세요!`,
-            imageUrl: (window.location.origin && window.location.origin.startsWith('http') ? window.location.origin : 'https://lol-scrim-balancer.vercel.app') + '/scrim_banner.png',
-            imageWidth: 600,
-            imageHeight: 600,
+            imageUrl: (window.location.origin && window.location.origin.startsWith('http') ? window.location.origin : 'https://lol-scrim-balancer.vercel.app') + '/scrim_banner.png?v=2',
+            imageWidth: 800,
+            imageHeight: 500,
             link: {
               mobileWebUrl: webUrl,
               webUrl: webUrl,
@@ -6629,7 +6629,9 @@ ${names.join(', ')}`;
     const MODAL_CLOSERS = {
       'modal-member-detail': { close: () => closeMemberDetailModal(), backdrop: true },
       'modal-board-view': { close: () => closeViewPostModal(), backdrop: true },
+      'modal-board-write': { close: () => closeWritePostModal(), backdrop: false },
       'modal-admin-auth': { close: () => closeAdminAuthModal(), backdrop: true },
+      'modal-my-account': { close: () => closeMyAccountModal(), backdrop: true },
       'modal-lobby': { close: () => closeLobbyModal(), backdrop: false },
       'modal-summoner': { close: () => closeSummonerModal(), backdrop: false }
     };
