@@ -4,6 +4,18 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>SCRIM-BALANCER - 실시간 내전 팀 밸런서 & 전적 엔진</title>
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SCRIM-BALANCER">
+  <meta property="og:url" content="https://lol-scrim-balancer.vercel.app/">
+  <meta property="og:title" content="⚔️ SCRIM-BALANCER - 롤 내전 참가 투표 & 팀 밸런서">
+  <meta property="og:description" content="지금 링크를 눌러 내전 참가 투표 및 보류/불참 사유를 적어주세요!">
+  <meta property="og:image" content="https://lol-scrim-balancer.vercel.app/scrim_banner_2.png">
+  <meta property="og:image:width" content="800">
+  <meta property="og:image:height" content="500">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="⚔️ SCRIM-BALANCER - 롤 내전 참가 투표 & 팀 밸런서">
+  <meta name="twitter:description" content="지금 링크를 눌러 내전 참가 투표 및 보류/불참 사유를 적어주세요!">
+  <meta name="twitter:image" content="https://lol-scrim-balancer.vercel.app/scrim_banner_2.png">
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#090c12">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -527,8 +539,17 @@
                 <p class="text-[13px] text-slate-500 dark:text-muted-foreground mt-1">오늘 경기 참석 여부를 투표하고 시작 시간을 확정하세요!</p>
               </div>
               
-              <!-- 🌟 카카오톡 단톡방 공유 버튼 -->
-              <div class="flex items-center gap-2 shrink-0">
+              <!-- 🌟 카카오톡 단톡방 공유 버튼 & 배너 선택기 -->
+              <div class="flex items-center gap-2 flex-wrap shrink-0">
+                <div class="flex items-center gap-1.5 h-9 pl-1.5 pr-2 rounded-xl bg-slate-50 dark:bg-muted border border-slate-200 dark:border-line-strong" title="카톡 공유 카드에 들어갈 이미지를 선택합니다">
+                  <img id="kakao-banner-preview" src="/scrim_banner.png" alt="배너 미리보기" class="w-6 h-6 rounded-md object-cover border border-slate-300 dark:border-line shrink-0" onerror="this.style.display='none'">
+                  <label for="kakao-banner-select" class="sr-only">카톡 공유 이미지 선택</label>
+                  <select id="kakao-banner-select" onchange="onKakaoBannerChange(this.value)" class="bg-transparent text-xs font-bold text-slate-700 dark:text-gray-200 focus:outline-none cursor-pointer">
+                    <option value="banner1">배너 1 (기존 짤)</option>
+                    <option value="banner2">배너 2 (새 짤)</option>
+                    <option value="random">랜덤 (번갈아)</option>
+                  </select>
+                </div>
                 <button onclick="shareScrimToKakao()" class="h-9 px-3.5 rounded-xl bg-[#FEE500] hover:brightness-95 text-[#191919] font-bold text-[13px] transition flex items-center gap-2 border border-[#E6CE00] shrink-0" title="카카오톡 단톡방으로 내전 초대장 전송">
                   <i class="fa-solid fa-comment text-sm"></i>
                   <span>카톡 단톡방 공유</span>
@@ -959,6 +980,9 @@
                 <span>이름순</span> <i id="sort-icon-name" class="fa-solid  text-[10px]" aria-hidden="true"></i>
               </button>
             </div>
+            <button onclick="openAliasManagerModal()" class="btn btn-outline h-10 border-amber-500/40 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10" title="매치 히스토리에서 미연결 부계정/닉변 아이디를 자동 조회해 본계정에 통합합니다">
+              <i class="fa-solid fa-code-merge text-xs"></i> <span>부계정 · 히스토리 통합</span>
+            </button>
             <button onclick="openAddSummonerModal()" class="btn btn-primary h-10">
               <i class="fa-solid fa-user-plus text-xs"></i> <span>멤버 추가</span>
             </button>
@@ -1358,10 +1382,13 @@
           </div>
           <input id="form-custom-base" type="text" placeholder="예: M (550LP), 3700, GM (600LP) 등" class="w-full bg-white dark:bg-card border border-amber-500/40 rounded-xl px-3 py-2 text-xs font-bold text-amber-500 focus:outline-none">
         </div>
-        <div>
-          <label for="form-history-aliases" class="block text-slate-700 dark:text-gray-300 font-semibold mb-1">내전 히스토리 이름 연결 (이전 닉네임/태그, 쉼표 구분)</label>
-          <input id="form-history-aliases" type="text" placeholder="예: 이전닉네임#KR1, 예전 소환사명" class="w-full bg-slate-50 dark:bg-muted border border-slate-200 dark:border-line-strong rounded-xl px-3 py-2">
-          <p class="text-[11px] text-slate-400 mt-1">이름을 변경해도 기존 내전 기록을 현재 멤버에 연결합니다. 기록 자체는 수정하지 않습니다.</p>
+        <div class="p-3 bg-sky-500/5 dark:bg-sky-500/10 rounded-xl border border-sky-500/25 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <label for="form-history-aliases" class="block text-sky-600 dark:text-sky-400 font-bold text-xs"><i class="fa-solid fa-link mr-1"></i>부계정 / 이전 닉네임 연결 (쉼표 구분)</label>
+            <button type="button" onclick="closeSummonerModal(); openAliasManagerModal(document.getElementById('summoner-form-id').value);" class="text-[11px] font-bold text-amber-500 hover:underline shrink-0">히스토리에서 찾기 →</button>
+          </div>
+          <input id="form-history-aliases" type="text" placeholder="예: 부계정닉네임#KR1, 이전닉네임#KR2" class="w-full bg-white dark:bg-card border border-slate-200 dark:border-line-strong rounded-xl px-3 py-2">
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">여기에 등록된 부계정·변경 전 아이디의 모든 내전 승패와 폼 점수가 이 본계정 MMR에 자동 통합됩니다.</p>
         </div>
         <div>
           <label for="form-champions" class="block text-slate-700 dark:text-gray-300 font-semibold mb-1">모스트 챔피언 (쉼표 구분)</label>
@@ -1680,35 +1707,47 @@
       return taglessA === taglessB;
     }
 
-    // 🌟 소환사 이름 유연 매칭 함수 (태그 유무, 오탈자, historyAliases 이전 닉네임까지 전역 호환)
+    // 소환사의 연결된 부계정/이전 닉네임 목록을 정규화해 반환
+    function getSummonerAliases(summoner) {
+      if (!summoner || !summoner.historyAliases) return [];
+      const raw = Array.isArray(summoner.historyAliases)
+        ? summoner.historyAliases
+        : String(summoner.historyAliases).split(',');
+      const seen = new Set();
+      const result = [];
+      raw.forEach(v => {
+        const clean = String(v || '').trim();
+        if (!clean) return;
+        if (summoner.name && isRawSameName(summoner.name, clean)) return;
+        const key = normalizeSummonerName(clean);
+        if (seen.has(key)) return;
+        seen.add(key);
+        result.push(clean);
+      });
+      return result;
+    }
+
+    // 🌟 소환사 이름 유연 매칭 함수 (태그 유무, 오탈자, 본계정+부계정+이전 닉네임 집합까지 전역 호환)
     function isSameSummonerName(nameA, nameB) {
       if (isRawSameName(nameA, nameB)) return true;
       if (typeof summoners !== 'undefined' && Array.isArray(summoners)) {
         return summoners.some(s => {
-          if (!s || !s.historyAliases) return false;
-          const aliases = Array.isArray(s.historyAliases)
-            ? s.historyAliases
-            : String(s.historyAliases).split(',').map(v => v.trim()).filter(Boolean);
+          if (!s) return false;
+          const aliases = getSummonerAliases(s);
           if (aliases.length === 0) return false;
-
-          if (isRawSameName(s.name, nameA)) return aliases.some(a => isRawSameName(a, nameB));
-          if (isRawSameName(s.name, nameB)) return aliases.some(a => isRawSameName(a, nameA));
-          return false;
+          const idList = [s.name, ...aliases];
+          return idList.some(id => isRawSameName(id, nameA)) && idList.some(id => isRawSameName(id, nameB));
         });
       }
       return false;
     }
 
-    // 현재 닉네임뿐 아니라 관리자가 등록한 이전 닉네임으로도 과거 내전 기록을 연결한다.
+    // 본계정 닉네임 및 연결된 모든 부계정/이전 닉네임으로 과거 내전 기록을 연결한다.
     function isHistoryPlayerForSummoner(historyName, summoner) {
       if (!historyName || !summoner) return false;
-      if (isSameSummonerName(historyName, summoner.name)) return true;
-      const aliases = Array.isArray(summoner.historyAliases)
-        ? summoner.historyAliases
-        : (typeof summoner.historyAliases === 'string'
-            ? summoner.historyAliases.split(',').map(v => v.trim()).filter(Boolean)
-            : []);
-      return aliases.some(alias => isSameSummonerName(historyName, alias));
+      if (isRawSameName(historyName, summoner.name)) return true;
+      const aliases = getSummonerAliases(summoner);
+      return aliases.some(alias => isRawSameName(historyName, alias));
     }
 
     // 🌟 소환사 실제 티어 및 프로필 정보 조회 헬퍼 (UNRANKED 방지)
@@ -2140,7 +2179,7 @@ async function initData() {
 
     // 사용자가 입력 중이거나 모달/상세 아코디언을 열어둔 상태면 백그라운드 DOM 리렌더링을 보류한다.
     function isUserBusyInCurrentTab() {
-      const modalIds = ['modal-member-detail', 'modal-board-view', 'modal-board-write', 'modal-admin-auth', 'modal-lobby', 'modal-summoner', 'modal-my-account'];
+      const modalIds = ['modal-member-detail', 'modal-board-view', 'modal-board-write', 'modal-admin-auth', 'modal-lobby', 'modal-summoner', 'modal-my-account', 'modal-alias-manager'];
       if (modalIds.some(id => {
         const el = document.getElementById(id);
         return el && !el.classList.contains('hidden');
@@ -2360,12 +2399,10 @@ function syncStatsFromHistory() {
           }
         });
 
-        if (count > 0) {
-          s.wins = w;
-          s.losses = l;
-          s.formScore = Math.round(formSum / count);
-          s.carryBonus = carryBonusTotal;
-        }
+        s.wins = w;
+        s.losses = l;
+        s.formScore = count > 0 ? Math.round(formSum / count) : 85;
+        s.carryBonus = carryBonusTotal;
       });
     }
 
@@ -3943,6 +3980,7 @@ let summonerSortKey = 'mmr';
       let list = summoners.filter(s => 
         s.name.toLowerCase().includes(query) || 
         (s.description && s.description.toLowerCase().includes(query)) ||
+        getSummonerAliases(s).some(a => a.toLowerCase().includes(query)) ||
         (s.most && s.most.some(m => m.toLowerCase().includes(query)))
       );
 
@@ -3988,6 +4026,10 @@ let summonerSortKey = 'mmr';
         row.onkeydown = (e) => { if (e.target === row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openMemberDetailModal(s.id); } };
         const tierKey = (s.tier || 'unranked').toLowerCase();
         const peakText = s.peakDetail || peak;
+        const subAccounts = getSummonerAliases(s);
+        const subBadgesHtml = subAccounts.length > 0
+          ? subAccounts.map(a => `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-sky-500/10 border border-sky-500/30 text-sky-600 dark:text-sky-400 text-[10px] font-bold shrink-0" title="연결된 부계정/이전 닉네임: ${escHtml(a)}"><i class="fa-solid fa-link text-[9px]"></i>부계: ${escHtml(a.split('#')[0])}</span>`).join('')
+          : '';
 
         row.innerHTML = `
           <div class="flex items-start gap-3">
@@ -4000,6 +4042,7 @@ let summonerSortKey = 'mmr';
                 ${s.profileIconId ? `<img src="${getProfileIconUrl(s.profileIconId)}" alt="" loading="lazy" class="w-5 h-5 rounded-full object-cover shrink-0 border border-slate-300 dark:border-line-strong" onerror="this.remove()">` : ''}
                 <span class="font-bold text-[15px] text-slate-900 dark:text-gray-100 truncate min-w-0">${escHtml(s.name)}</span>
                 <span class="tier-badge tier-${escHtml(tierKey)} shrink-0">${escHtml(s.tier)}</span>
+                ${subBadgesHtml}
                 ${renderLiveBadgeHtml(s.puuid)}
               </div>
               <div class="mt-1 flex items-center gap-x-2 gap-y-1 flex-wrap text-xs text-slate-500 dark:text-muted-foreground">
@@ -4109,6 +4152,18 @@ let summonerSortKey = 'mmr';
           <div class="stat-label mb-2">포지션 우선순위</div>
           <div class="flex items-center gap-1.5 flex-wrap">
             ${[0,1,2,3].filter(i => prefs[i]).map(i => roleChipHtml(prefs[i], `${i+1}순위`)).join('')}
+          </div>
+        </div>
+
+        <div class="mt-4">
+          <div class="flex items-center justify-between mb-2">
+            <div class="stat-label">연결된 부계정 / 이전 닉네임 (MMR 통합)</div>
+            <button type="button" onclick="closeMemberDetailModal(); openAliasManagerModal('${s.id}')" class="text-[11px] font-bold text-amber-500 hover:underline">통합 관리 →</button>
+          </div>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            ${getSummonerAliases(s).length
+              ? getSummonerAliases(s).map(a => `<span class="chip bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/30"><i class="fa-solid fa-link text-[10px]"></i>${escHtml(a)}</span>`).join('')
+              : '<span class="text-xs text-slate-500 dark:text-muted-foreground">연결된 부계정이 없습니다.</span>'}
           </div>
         </div>
 
@@ -4632,19 +4687,8 @@ function resetMatchHistory() {
             red: red
           });
 
-          // 소환사 승/패 및 폼 점수 실시간 갱신 (80% 가중치 즉시 적용)
-          summoners = summoners.map(s => {
-            const found = allPlayers.find(p => p.name.toLowerCase() === s.name.toLowerCase() || s.name.toLowerCase().startsWith(p.name.toLowerCase()));
-            if (found) {
-              return {
-                ...s,
-                wins: found.win ? (s.wins || 0) + 1 : (s.wins || 0),
-                losses: !found.win ? (s.losses || 0) + 1 : (s.losses || 0),
-                formScore: found.aiScore
-              };
-            }
-            return s;
-          });
+          // 본계정 + 연결된 부계정 전적 통합 재계산 (MMR 즉시 반영)
+          syncStatsFromHistory();
 
           saveLocalData({ scope: 'history_and_summoners' });
           renderAllViews();
@@ -4828,8 +4872,252 @@ function resetMatchHistory() {
       closeSummonerModal();
       renderAllViews();
       updateMyAccountUI();
-      showToast('소환사 정보, 과거 최고 티어 및 실명이 저장되었습니다.', 'success');
+      syncStatsFromHistory();
+      renderAllViews();
+      showToast('소환사 정보, 부계정 연결 및 통합 MMR이 저장되었습니다.', 'success');
     }
+
+    // ==========================================
+    // 🔗 부계정 / 닉변 통합 & 히스토리 자동 스캔 MMR 반영 엔진
+    // ==========================================
+    let aliasManagerPresetMainId = '';
+
+    function scanUnlinkedHistoryIds() {
+      const statsMap = new Map(); // normalized -> { name, games, wins, losses, scoreSum }
+      (matchHistory || []).forEach(m => {
+        const isBlueWin = (m.winner === 'BLUE');
+        const processTeam = (players, isWin) => {
+          (players || []).forEach(p => {
+            const rawName = String(p?.name || '').trim();
+            if (!rawName) return;
+            const matchedSummoner = summoners.find(s => isHistoryPlayerForSummoner(rawName, s));
+            if (matchedSummoner) return;
+            const key = normalizeSummonerName(rawName).split('#')[0].replace(/\s+/g, '');
+            if (!statsMap.has(key)) {
+              statsMap.set(key, { name: rawName, games: 0, wins: 0, losses: 0, scoreSum: 0 });
+            }
+            const entry = statsMap.get(key);
+            if (rawName.includes('#') && !entry.name.includes('#')) entry.name = rawName;
+            entry.games++;
+            if (isWin) entry.wins++; else entry.losses++;
+            entry.scoreSum += parseInt(p.aiScore || 75, 10) || 75;
+          });
+        };
+        processTeam(m.blue, isBlueWin);
+        processTeam(m.red, !isBlueWin);
+      });
+      return Array.from(statsMap.values()).sort((a, b) => b.games - a.games || a.name.localeCompare(b.name, 'ko'));
+    }
+
+    function openAliasManagerModal(presetMainId = '') {
+      aliasManagerPresetMainId = presetMainId || '';
+      renderAliasManagerModal();
+      const modal = document.getElementById('modal-alias-manager');
+      modal?.classList.remove('hidden');
+      modal?.classList.add('flex');
+    }
+
+    function closeAliasManagerModal() {
+      const modal = document.getElementById('modal-alias-manager');
+      modal?.classList.add('hidden');
+      modal?.classList.remove('flex');
+    }
+
+    function renderAliasManagerModal() {
+      const unlinkedContainer = document.getElementById('alias-unlinked-list');
+      const unlinkedCountEl = document.getElementById('alias-unlinked-count');
+      const linkedContainer = document.getElementById('alias-linked-list');
+      const mergeSubSel = document.getElementById('alias-merge-sub-select');
+      const mergeMainSel = document.getElementById('alias-merge-main-select');
+      if (!unlinkedContainer || !linkedContainer) return;
+
+      const sortedSummoners = [...summoners].sort((a, b) => {
+        const la = (a.description || a.name || '').trim();
+        const lb = (b.description || b.name || '').trim();
+        return la.localeCompare(lb, 'ko');
+      });
+
+      const optionsHtml = '<option value="">본계정 선택...</option>' + sortedSummoners.map(s => {
+        const label = `${s.description ? s.description + ' · ' : ''}${s.name} (${getPlayerMMR(s).mmr}pt)`;
+        return `<option value="${escHtml(s.id)}" ${s.id === aliasManagerPresetMainId ? 'selected' : ''}>${escHtml(label)}</option>`;
+      }).join('');
+
+      if (mergeSubSel) {
+        mergeSubSel.innerHTML = '<option value="">부계정(흡수될 멤버) 선택...</option>' + sortedSummoners.map(s => {
+          const games = (s.wins || 0) + (s.losses || 0);
+          return `<option value="${escHtml(s.id)}">${escHtml(s.name)} ${s.description ? '(' + escHtml(s.description) + ')' : ''} · ${games}전</option>`;
+        }).join('');
+      }
+      if (mergeMainSel) {
+        mergeMainSel.innerHTML = optionsHtml;
+      }
+
+      // 1. 히스토리 미연결 아이디 스캔 결과
+      const unlinked = scanUnlinkedHistoryIds();
+      if (unlinkedCountEl) unlinkedCountEl.textContent = `${unlinked.length}건`;
+
+      if (unlinked.length === 0) {
+        unlinkedContainer.innerHTML = `<div class="py-5 text-center text-xs text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 rounded-xl border border-emerald-500/25 font-bold">현재 매치 히스토리(${matchHistory.length}경기)의 모든 참가자가 멤버 명단에 연결되어 있습니다.</div>`;
+      } else {
+        unlinkedContainer.innerHTML = unlinked.map((u, idx) => {
+          const avgScore = u.games > 0 ? Math.round(u.scoreSum / u.games) : 75;
+          const winRate = u.games > 0 ? Math.round((u.wins / u.games) * 100) : 0;
+          const selId = `alias-target-select-${idx}`;
+          return `
+            <div class="p-2.5 rounded-xl border border-slate-200 dark:border-line bg-slate-50 dark:bg-muted flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="font-bold text-xs text-slate-900 dark:text-gray-100">${escHtml(u.name)}</span>
+                  <span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400 text-[10px] font-extrabold">${u.games}전 ${u.wins}승 ${u.losses}패 (${winRate}%)</span>
+                  <span class="text-[10px] text-slate-400">평균 ${avgScore}점</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <select id="${selId}" class="bg-white dark:bg-card border border-slate-200 dark:border-line-strong rounded-lg px-2 py-1.5 text-xs font-semibold text-slate-800 dark:text-gray-200 max-w-[210px] focus:outline-none focus:border-amber-500">
+                  ${optionsHtml}
+                </select>
+                <button type="button" onclick="linkHistoryAliasToMain(this.dataset.alias, '${selId}')" data-alias="${escHtml(u.name)}" class="btn btn-primary btn-sm shrink-0">
+                  연결 · MMR 반영
+                </button>
+              </div>
+            </div>`;
+        }).join('');
+      }
+
+      // 2. 현재 연결된 본계정 ↔ 부계정 현황
+      const linkedMembers = sortedSummoners.filter(s => getSummonerAliases(s).length > 0);
+      if (linkedMembers.length === 0) {
+        linkedContainer.innerHTML = `<div class="py-4 text-center text-xs text-slate-400 bg-slate-50 dark:bg-muted rounded-xl border border-dashed border-slate-200 dark:border-line">아직 부계정이 연결된 본계정이 없습니다.</div>`;
+      } else {
+        linkedContainer.innerHTML = linkedMembers.map(s => {
+          const aliases = getSummonerAliases(s);
+          const mmr = getPlayerMMR(s).mmr;
+          const totalGames = (s.wins || 0) + (s.losses || 0);
+          return `
+            <div class="p-2.5 rounded-xl border border-slate-200 dark:border-line bg-white dark:bg-card flex flex-col gap-1.5">
+              <div class="flex items-center justify-between gap-2 text-xs">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <strong class="text-slate-900 dark:text-gray-100">${escHtml(s.name)}</strong>
+                  ${s.description ? `<span class="text-amber-500 font-bold">(${escHtml(s.description)})</span>` : ''}
+                  <span class="text-[11px] font-bold text-primary">${mmr} pt</span>
+                </div>
+                <span class="text-[11px] text-slate-400">통합 ${totalGames}전 ${s.wins || 0}승 ${s.losses || 0}패</span>
+              </div>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                ${aliases.map(a => `
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-sky-500/10 border border-sky-500/30 text-sky-600 dark:text-sky-400 text-[11px] font-bold">
+                    <span>부계: ${escHtml(a)}</span>
+                    <button type="button" onclick="unlinkAliasFromMain('${escHtml(s.id)}', this.dataset.alias)" data-alias="${escHtml(a)}" class="hover:text-rose-500 ml-0.5" title="연결 해제" aria-label="${escHtml(a)} 연결 해제">
+                      <i class="fa-solid fa-xmark text-[10px]"></i>
+                    </button>
+                  </span>
+                `).join('')}
+              </div>
+            </div>`;
+        }).join('');
+      }
+    }
+
+    function linkHistoryAliasToMain(aliasName, selectId) {
+      const targetId = document.getElementById(selectId)?.value;
+      if (!targetId) {
+        showToast('연결할 본계정을 먼저 선택해 주세요.', 'error');
+        return;
+      }
+      const mainMember = summoners.find(s => s.id === targetId);
+      if (!mainMember) return;
+
+      const beforeMMR = getPlayerMMR(mainMember).mmr;
+      const beforeGames = (mainMember.wins || 0) + (mainMember.losses || 0);
+
+      const aliases = getSummonerAliases(mainMember);
+      if (!aliases.some(a => isRawSameName(a, aliasName)) && !isRawSameName(mainMember.name, aliasName)) {
+        aliases.push(aliasName.trim());
+      }
+      mainMember.historyAliases = aliases;
+
+      syncStatsFromHistory();
+      const afterMMR = getPlayerMMR(mainMember).mmr;
+      const afterGames = (mainMember.wins || 0) + (mainMember.losses || 0);
+      const delta = afterMMR - beforeMMR;
+      const deltaStr = delta >= 0 ? `+${delta}pt` : `${delta}pt`;
+
+      saveLocalData({ scope: 'summoners', force: true });
+      renderAllViews();
+      renderAliasManagerModal();
+      showToast(`[${mainMember.name}]에 부계정 [${aliasName}] 통합 완료! (${beforeGames}전 → ${afterGames}전 · MMR ${beforeMMR} → ${afterMMR}, ${deltaStr})`, 'success');
+    }
+
+    function unlinkAliasFromMain(mainId, aliasName) {
+      const mainMember = summoners.find(s => s.id === mainId);
+      if (!mainMember) return;
+      if (!confirm(`[${mainMember.name}]에서 부계정 [${aliasName}] 연결을 해제하고 MMR을 재계산할까요?`)) return;
+
+      const beforeMMR = getPlayerMMR(mainMember).mmr;
+      mainMember.historyAliases = getSummonerAliases(mainMember).filter(a => !isRawSameName(a, aliasName));
+      syncStatsFromHistory();
+      const afterMMR = getPlayerMMR(mainMember).mmr;
+
+      saveLocalData({ scope: 'summoners', force: true });
+      renderAllViews();
+      renderAliasManagerModal();
+      showToast(`[${aliasName}] 연결 해제 완료 (MMR ${beforeMMR} → ${afterMMR})`, 'info');
+    }
+
+    function mergeMemberAsSubAccount() {
+      const subId = document.getElementById('alias-merge-sub-select')?.value;
+      const mainId = document.getElementById('alias-merge-main-select')?.value;
+      if (!subId || !mainId) {
+        showToast('부계정 멤버와 본계정 멤버를 모두 선택해 주세요.', 'error');
+        return;
+      }
+      if (subId === mainId) {
+        showToast('같은 계정은 병합할 수 없습니다.', 'error');
+        return;
+      }
+      const subMember = summoners.find(s => s.id === subId);
+      const mainMember = summoners.find(s => s.id === mainId);
+      if (!subMember || !mainMember) return;
+
+      if (!confirm(`[${subMember.name}] 계정을 [${mainMember.name}]의 부계정으로 통합할까요?
+
+• [${subMember.name}]의 모든 히스토리 전적이 [${mainMember.name}] MMR에 합산됩니다.
+• 중복된 [${subMember.name}] 멤버 카드는 목록에서 제거됩니다.`)) {
+        return;
+      }
+
+      const beforeMMR = getPlayerMMR(mainMember).mmr;
+      const mergedAliases = getSummonerAliases(mainMember);
+      [subMember.name, ...getSummonerAliases(subMember)].forEach(name => {
+        if (name && !isRawSameName(mainMember.name, name) && !mergedAliases.some(a => isRawSameName(a, name))) {
+          mergedAliases.push(name);
+        }
+      });
+      mainMember.historyAliases = mergedAliases;
+
+      // 중복 부계정 카드 제거 및 선택 목록 정리
+      summoners = summoners.filter(s => s.id !== subMember.id);
+      selectedPlayerIds.delete(subMember.id);
+
+      syncStatsFromHistory();
+      const afterMMR = getPlayerMMR(mainMember).mmr;
+      const delta = afterMMR - beforeMMR;
+      const deltaStr = delta >= 0 ? `+${delta}pt` : `${delta}pt`;
+
+      saveLocalData({ scope: 'summoners', force: true });
+      renderAllViews();
+      renderAliasManagerModal();
+      showToast(`[${subMember.name}] → [${mainMember.name}] 부계정 통합 완료! (MMR ${beforeMMR} → ${afterMMR}, ${deltaStr})`, 'success');
+    }
+
+    function forceRecalculateAllMMRFromHistory() {
+      syncStatsFromHistory();
+      saveLocalData({ scope: 'summoners', force: true });
+      renderAllViews();
+      renderAliasManagerModal();
+      showToast(`전체 매치 히스토리(${matchHistory.length}경기)를 기준으로 모든 본계정+부계정 통합 MMR을 재계산했습니다!`, 'success');
+    }
+
 
     function openLobbyModal() { document.getElementById('modal-lobby').classList.remove('hidden'); }
     function closeLobbyModal() { document.getElementById('modal-lobby').classList.add('hidden'); }
@@ -5067,21 +5355,8 @@ function resetMatchHistory() {
         red: redRoster
       });
 
-      // 10인 소환사 승/패 및 내전 80% MMR 즉시 갱신
-      summoners = summoners.map(s => {
-        const inBlue = blueRoster.find(b => b.name.toLowerCase() === s.name.toLowerCase());
-        const inRed = redRoster.find(r => r.name.toLowerCase() === s.name.toLowerCase());
-        const participant = inBlue || inRed;
-        if (participant) {
-          return {
-            ...s,
-            wins: participant.win ? (s.wins || 0) + 1 : (s.wins || 0),
-            losses: !participant.win ? (s.losses || 0) + 1 : (s.losses || 0),
-            formScore: participant.aiScore
-          };
-        }
-        return s;
-      });
+      // 본계정 + 연결된 부계정 전적 통합 재계산 (MMR 즉시 반영)
+      syncStatsFromHistory();
 
       saveLocalData({ scope: 'history_and_summoners' });
       closeRecordMatchModal();
@@ -6433,8 +6708,38 @@ ${names.join(', ')}`;
       }
     }
 
-    // 🌟 단톡방 카카오톡 피드 카드 공유 함수
-    // 🌟 단톡방 카카오톡 피드 카드 공유 함수
+    // 🌟 카톡 공유 배너 프리셋 (GitHub 루트에 두 파일을 모두 두고 선택)
+    const KAKAO_SHARE_BANNERS = {
+      banner1: { path: '/scrim_banner.png', width: 600, height: 600, label: '배너 1 (기존 짤)' },
+      banner2: { path: '/scrim_banner_2.png', width: 800, height: 500, label: '배너 2 (새 짤)' }
+    };
+
+    function getSelectedKakaoBannerKey() {
+      const sel = document.getElementById('kakao-banner-select');
+      if (sel && sel.value) return sel.value;
+      try { return localStorage.getItem('scrim_kakao_banner_choice') || 'banner1'; } catch (e) { return 'banner1'; }
+    }
+
+    function onKakaoBannerChange(val) {
+      const choice = (val === 'banner2' || val === 'random') ? val : 'banner1';
+      try { localStorage.setItem('scrim_kakao_banner_choice', choice); } catch (e) {}
+      const preview = document.getElementById('kakao-banner-preview');
+      if (preview) {
+        const previewBanner = choice === 'banner2' ? KAKAO_SHARE_BANNERS.banner2 : KAKAO_SHARE_BANNERS.banner1;
+        preview.style.display = '';
+        preview.src = previewBanner.path;
+      }
+    }
+
+    function initKakaoBannerSelector() {
+      let saved = 'banner1';
+      try { saved = localStorage.getItem('scrim_kakao_banner_choice') || 'banner1'; } catch (e) {}
+      const sel = document.getElementById('kakao-banner-select');
+      if (sel) sel.value = saved;
+      onKakaoBannerChange(saved);
+    }
+
+    // 🌟 단톡방 카카오톡 피드 카드 공유 함수 (배너 1 / 배너 2 / 랜덤 선택 지원)
     function shareScrimToKakao() {
       if (!window.Kakao) {
         showToast('카카오 SDK 로드 실패', 'error');
@@ -6445,6 +6750,15 @@ ${names.join(', ')}`;
       const sched = (typeof scrimSchedules !== 'undefined' && scrimSchedules[selectedSchedDateKey]) || { time: '22:00', participants: [] };
       const timeStr = sched.time || '22:00';
       const webUrl = window.location.origin + window.location.pathname;
+      const baseOrigin = (window.location.origin && window.location.origin.startsWith('http'))
+        ? window.location.origin
+        : 'https://lol-scrim-balancer.vercel.app';
+
+      const choice = getSelectedKakaoBannerKey();
+      const pickedKey = (choice === 'random')
+        ? (Math.random() < 0.5 ? 'banner1' : 'banner2')
+        : (KAKAO_SHARE_BANNERS[choice] ? choice : 'banner1');
+      const banner = KAKAO_SHARE_BANNERS[pickedKey];
 
       try {
         window.Kakao.Share.sendDefault({
@@ -6452,9 +6766,9 @@ ${names.join(', ')}`;
           content: {
             title: `⚔️ [롤 내전] ${selectedSchedDateKey} (${timeStr})`,
             description: `지금 링크를 눌러 참가 투표 및 보류/불참 사유를 적어주세요!`,
-            imageUrl: (window.location.origin && window.location.origin.startsWith('http') ? window.location.origin : 'https://lol-scrim-balancer.vercel.app') + '/scrim_banner.png?v=2',
-            imageWidth: 800,
-            imageHeight: 500,
+            imageUrl: baseOrigin + banner.path,
+            imageWidth: banner.width,
+            imageHeight: banner.height,
             link: {
               mobileWebUrl: webUrl,
               webUrl: webUrl,
@@ -6471,11 +6785,11 @@ ${names.join(', ')}`;
           ],
         });
       } catch (err) {
-        console.error(err);
-        // Fallback: 클립보드 복사
-        const copyMsg = `[⚔️ 롤 내전 매치 생성!]\n일정: ${selectedSchedDateKey} (${timeStr})\n지금 링크를 눌러 참가 투표 및 보류/불참 사유를 적어주세요!\n👉 ${webUrl}`;
+        console.error('Kakao Share error:', err);
+        // Fallback: 클립보드 복사 (OG 썸네일 미리보기 포함)
+        const copyMsg = `[⚔️ 롤 내전] ${selectedSchedDateKey} (${timeStr})\n지금 링크를 눌러 참가 투표 및 보류/불참 사유를 적어주세요!\n👉 ${webUrl}`;
         navigator.clipboard.writeText(copyMsg).then(() => {
-          showToast('단톡방용 안내 문구 및 링크가 복사되었습니다!', 'info');
+          showToast(`카카오 공유 팝업 오류(${err?.message || 'SDK'})로 안내 문구와 링크를 복사했습니다.`, 'info');
         });
       }
     }
@@ -6632,6 +6946,7 @@ ${names.join(', ')}`;
       'modal-board-write': { close: () => closeWritePostModal(), backdrop: false },
       'modal-admin-auth': { close: () => closeAdminAuthModal(), backdrop: true },
       'modal-my-account': { close: () => closeMyAccountModal(), backdrop: true },
+      'modal-alias-manager': { close: () => closeAliasManagerModal(), backdrop: true },
       'modal-lobby': { close: () => closeLobbyModal(), backdrop: false },
       'modal-summoner': { close: () => closeSummonerModal(), backdrop: false }
     };
@@ -7028,6 +7343,7 @@ ${names.join(', ')}`;
         }
       });
       initKakaoSDK();
+      initKakaoBannerSelector();
       updateAndBroadcastPresence();
     });
   </script>
@@ -7095,6 +7411,70 @@ ${names.join(', ')}`;
         <div class="font-bold text-slate-700 dark:text-gray-200"><i class="fa-solid fa-mobile-screen-button text-amber-500 mr-1"></i>스마트폰 앱처럼 설치하는 법</div>
         <div>• <strong>아이폰(Safari):</strong> 하단 공유 버튼(<i class="fa-solid fa-arrow-up-from-bracket"></i>) ➔ <strong>[홈 화면에 추가]</strong></div>
         <div>• <strong>갤럭시(Chrome):</strong> 우측 상단 메뉴(⋮) ➔ <strong>[홈 화면에 추가]</strong></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 🔗 부계정 / 닉변 통합 & 히스토리 자동 스캔 모달 -->
+  <div id="modal-alias-manager" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div role="dialog" aria-modal="true" aria-labelledby="alias-manager-title" class="bg-white dark:bg-card border border-slate-200 dark:border-line w-full max-w-2xl max-h-[88vh] flex flex-col rounded-2xl shadow-2xl p-6 relative">
+      <button aria-label="닫기" onclick="closeAliasManagerModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 text-sm"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+
+      <div class="pb-3 border-b border-slate-200 dark:border-line pr-8">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-xl bg-amber-500/15 text-amber-500 flex items-center justify-center text-sm font-black">
+            <i class="fa-solid fa-code-merge"></i>
+          </span>
+          <div>
+            <h3 id="alias-manager-title" class="text-base font-black text-slate-900 dark:text-gray-100">부계정 · 닉변 통합 & 히스토리 MMR 일괄 반영</h3>
+            <p class="text-xs text-slate-500 dark:text-gray-400">부계정이나 변경 전 아이디를 본계정에 연결하면 과거·미래의 모든 승패가 본계정 MMR에 자동 통합됩니다.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex-1 overflow-y-auto py-4 space-y-5 pr-1">
+        <!-- 1. 히스토리 미연결 아이디 자동 스캔 -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <h4 class="text-xs font-black text-slate-800 dark:text-gray-100 flex items-center gap-1.5">
+              <i class="fa-solid fa-magnifying-glass-chart text-amber-500"></i>
+              <span>히스토리에서 발견된 미연결 아이디 (부계정 · 닉변 후보)</span>
+              <span id="alias-unlinked-count" class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-500 text-[11px] font-black">0건</span>
+            </h4>
+            <button type="button" onclick="forceRecalculateAllMMRFromHistory()" class="btn btn-outline btn-sm text-emerald-600 dark:text-emerald-400 border-emerald-500/40 hover:bg-emerald-500/10">
+              <i class="fa-solid fa-calculator text-[11px]"></i><span>전체 MMR 재계산</span>
+            </button>
+          </div>
+          <div id="alias-unlinked-list" class="space-y-2"></div>
+        </div>
+
+        <!-- 2. 멤버 목록에 중복 등록된 부계정 병합 -->
+        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-muted border border-slate-200 dark:border-line space-y-2.5">
+          <div class="text-xs font-black text-slate-800 dark:text-gray-100 flex items-center gap-1.5">
+            <i class="fa-solid fa-users-gear text-sky-500"></i>
+            <span>이미 멤버 목록에 따로 등록된 부계정을 본계정에 병합</span>
+          </div>
+          <p class="text-[11px] text-slate-500 dark:text-gray-400">부계정이 별도 멤버로 등록되어 있어 부계정 점수만 바뀌고 본계정 점수가 안 바뀔 때 사용하세요.</p>
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+            <select id="alias-merge-sub-select" class="sm:col-span-5 bg-white dark:bg-card border border-slate-200 dark:border-line-strong rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-800 dark:text-gray-200 focus:outline-none focus:border-amber-500"></select>
+            <div class="sm:col-span-1 text-center text-slate-400 font-black text-xs">→</div>
+            <select id="alias-merge-main-select" class="sm:col-span-4 bg-white dark:bg-card border border-slate-200 dark:border-line-strong rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-800 dark:text-gray-200 focus:outline-none focus:border-amber-500"></select>
+            <button type="button" onclick="mergeMemberAsSubAccount()" class="sm:col-span-2 btn btn-primary btn-sm h-9 w-full">병합</button>
+          </div>
+        </div>
+
+        <!-- 3. 현재 연결된 본계정 ↔ 부계정 현황 -->
+        <div class="space-y-2">
+          <h4 class="text-xs font-black text-slate-800 dark:text-gray-100 flex items-center gap-1.5">
+            <i class="fa-solid fa-link text-sky-500"></i>
+            <span>현재 본계정별 연결된 부계정 현황</span>
+          </h4>
+          <div id="alias-linked-list" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <div class="pt-3 border-t border-slate-200 dark:border-line flex justify-end">
+        <button type="button" onclick="closeAliasManagerModal()" class="btn btn-primary">닫기</button>
       </div>
     </div>
   </div>
